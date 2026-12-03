@@ -1,14 +1,10 @@
 .lux-locate-highlight {
-  animation: lux-locate-flash 0.7s ease-in-out 2;
+  animation: lux-locate-flash 1.4s ease-out 0.2s 1;
 }
 
 @keyframes lux-locate-flash {
   0% {
-    background-color: rgba(var(--v-theme-primary), 0.65);
-  }
-
-  30% {
-    background-color: rgba(var(--v-theme-primary), 0.55);
+    background-color: rgba(var(--v-theme-primary), 0.5);
   }
 
   100% {
