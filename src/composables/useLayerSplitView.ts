@@ -1,4 +1,4 @@
-import { inject, onUnmounted, ref } from 'vue';
+import { inject, ref } from 'vue';
 import type { Ref } from 'vue';
 import { SplitDirection } from '@vcmap-cesium/engine';
 import type { Layer, SplitLayer } from '@vcmap/core';
@@ -6,6 +6,8 @@ import type { VcsUiApp } from '@vcmap/ui';
 import LayerSplitElement from '../utils/layerSplitElement';
 
 export type SplitableLayer = Layer & SplitLayer;
+
+export const layerSplitViewKey = 'layerSplitView';
 
 export function isSplitLayer(
   layer: Layer | undefined,
@@ -15,20 +17,21 @@ export function isSplitLayer(
   );
 }
 
-export interface UseLayerSplitView {
+export interface LayerSplitView {
   activeLayerName: Ref<string | null>;
   canSplit: (layerName: string | null) => boolean;
   toggle: (layerName: string) => void;
   updateActiveLayer: (layerName: string) => void;
   stop: () => void;
+  destroy: () => void;
 }
 
-export function useLayerSplitView(): UseLayerSplitView {
-  const app = inject<VcsUiApp>('vcsApp')!;
-  const splitElement = new LayerSplitElement(app);
+export function createLayerSplitView(app: VcsUiApp): LayerSplitView {
   const activeLayerName = ref<string | null>(null);
   const initialDirections = new Map<string, SplitDirection>();
   let initialSplitPosition: number | null = null;
+  let splitElement: LayerSplitElement | null = null;
+  let destroyed = false;
 
   function canSplit(layerName: string | null): boolean {
     return !!layerName && isSplitLayer(app.layers.getByKey(layerName));
@@ -38,6 +41,11 @@ export function useLayerSplitView(): UseLayerSplitView {
     const layer = app.layers.getByKey(layerName);
     const title = (layer?.properties?.title as string | undefined) || layerName;
     return app.vueI18n.t(title);
+  }
+
+  function getSplitElement(): LayerSplitElement {
+    splitElement ??= new LayerSplitElement(app);
+    return splitElement;
   }
 
   function captureState(): void {
@@ -86,7 +94,7 @@ export function useLayerSplitView(): UseLayerSplitView {
       return;
     }
 
-    splitElement.deactivate();
+    splitElement?.deactivate();
     restoreState();
     activeLayerName.value = null;
   }
@@ -99,10 +107,11 @@ export function useLayerSplitView(): UseLayerSplitView {
     stop();
     captureState();
     activeLayerName.value = layerName;
-    splitElement.setTitle(getLayerTitle(layerName));
+    const element = getSplitElement();
+    element.setTitle(getLayerTitle(layerName));
     app.maps.splitPosition = 0.5;
     applyDirections();
-    splitElement.activate();
+    element.activate();
   }
 
   function updateActiveLayer(layerName: string): void {
@@ -116,7 +125,7 @@ export function useLayerSplitView(): UseLayerSplitView {
     }
 
     activeLayerName.value = layerName;
-    splitElement.setTitle(getLayerTitle(layerName));
+    splitElement?.setTitle(getLayerTitle(layerName));
     applyDirections();
   }
 
@@ -143,12 +152,35 @@ export function useLayerSplitView(): UseLayerSplitView {
     }
   });
 
-  onUnmounted(() => {
+  function destroy(): void {
+    if (destroyed) {
+      return;
+    }
+
+    destroyed = true;
     stop();
     addLayerListener();
     removeLayerListener();
-    splitElement.destroy();
-  });
+    splitElement?.destroy();
+    splitElement = null;
+    initialDirections.clear();
+    initialSplitPosition = null;
+  }
 
-  return { activeLayerName, canSplit, toggle, updateActiveLayer, stop };
+  return {
+    activeLayerName,
+    canSplit,
+    toggle,
+    updateActiveLayer,
+    stop,
+    destroy,
+  };
+}
+
+export function useLayerSplitView(): LayerSplitView {
+  const splitView = inject<LayerSplitView>(layerSplitViewKey);
+  if (!splitView) {
+    throw new Error('Layer split view was not provided');
+  }
+  return splitView;
 }

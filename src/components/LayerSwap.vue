@@ -25,17 +25,21 @@
       activeLayerName.value === splitLayerName.value,
   );
 
-  watch(splitLayerName, (layerName) => {
-    if (!activeLayerName.value || activeLayerName.value === layerName) {
-      return;
-    }
+  watch(
+    splitLayerName,
+    (layerName) => {
+      if (!activeLayerName.value || activeLayerName.value === layerName) {
+        return;
+      }
 
-    if (layerName) {
-      updateActiveLayer(layerName);
-    } else {
-      stop();
-    }
-  });
+      if (layerName) {
+        updateActiveLayer(layerName);
+      } else {
+        stop();
+      }
+    },
+    { immediate: true },
+  );
 
   function toggleOptionsByName(name: string): void {
     if (!app.layers.getByKey(name)) {

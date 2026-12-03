@@ -8,6 +8,8 @@ type PluginState = object;
 type LayerManagerPlugin = VcsPlugin<PluginConfig, PluginState>;
 
 export default function plugin(): LayerManagerPlugin {
+  let destroyMain: (() => void) | undefined;
+
   return {
     get name(): string {
       return name;
@@ -121,7 +123,8 @@ export default function plugin(): LayerManagerPlugin {
       },
     },
     initialize(vcsUiApp: VcsUiApp): void {
-      main(vcsUiApp);
+      destroyMain?.();
+      destroyMain = main(vcsUiApp);
     },
     onVcsAppMounted(): void {},
     /**
@@ -151,6 +154,9 @@ export default function plugin(): LayerManagerPlugin {
     getConfigEditors(): PluginConfigEditor<object>[] {
       return [];
     },
-    destroy(): void {},
+    destroy(): void {
+      destroyMain?.();
+      destroyMain = undefined;
+    },
   };
 }
