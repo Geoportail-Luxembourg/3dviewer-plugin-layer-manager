@@ -5,6 +5,10 @@ import {
   WindowSlot,
 } from '@vcmap/ui';
 import LayerSwap from './components/LayerSwap.vue';
+import {
+  createLayerSplitView,
+  layerSplitViewKey,
+} from './composables/useLayerSplitView';
 import { name as pluginName } from '../package.json';
 
 export const layerManagerOptions = {
@@ -13,8 +17,9 @@ export const layerManagerOptions = {
   icon: '$vcsLayers',
 };
 
-export function main(app: VcsUiApp): void {
-  const { action } = createToggleAction(
+export function main(app: VcsUiApp): () => void {
+  const splitView = createLayerSplitView(app);
+  const { action, destroy: destroyToggleAction } = createToggleAction(
     {
       name: layerManagerOptions.name,
       title: layerManagerOptions.title,
@@ -23,6 +28,7 @@ export function main(app: VcsUiApp): void {
     {
       id: pluginName,
       props: {},
+      provides: { [layerSplitViewKey]: splitView },
       state: {
         headerTitle: layerManagerOptions.title,
         headerIcon: layerManagerOptions.icon,
@@ -40,4 +46,9 @@ export function main(app: VcsUiApp): void {
     ButtonLocation.CONTENT,
     { desktop: true, tablet: true, mobile: true },
   );
+
+  return () => {
+    destroyToggleAction();
+    splitView.destroy();
+  };
 }
