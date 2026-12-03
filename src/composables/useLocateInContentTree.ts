@@ -3,7 +3,7 @@ import type { ContentTreeItem, VcsUiApp } from '@vcmap/ui';
 import { defaultContentTreeComponentId } from '@vcmap/ui';
 
 const highlightClass = 'lux-locate-highlight';
-const flashDuration = 1500;
+const flashDuration = 1900;
 const elementTimeout = 2000;
 
 type LayerReference = {
@@ -100,8 +100,7 @@ function findRow(
   return node.querySelector<HTMLElement>(':scope > .treenode');
 }
 
-function centerInTree(row: HTMLElement): void {
-  const container = row.closest<HTMLElement>('.vcs-treeview');
+function centerInTree(row: HTMLElement, container: HTMLElement | null): void {
   if (!container) {
     row.scrollIntoView({ block: 'center' });
     return;
@@ -113,6 +112,53 @@ function centerInTree(row: HTMLElement): void {
     rowRect.top -
     containerRect.top -
     (container.clientHeight - rowRect.height) / 2;
+}
+
+function getScrollContainer(row: HTMLElement): HTMLElement | null {
+  const tree = row.closest<HTMLElement>('.vcs-treeview');
+  if (tree && tree.scrollHeight > tree.clientHeight) {
+    return tree;
+  }
+
+  let element = row.parentElement;
+  while (element) {
+    const { overflowY } = window.getComputedStyle(element);
+    if (
+      (overflowY === 'auto' || overflowY === 'scroll') &&
+      element.scrollHeight > element.clientHeight
+    ) {
+      return element;
+    }
+    element = element.parentElement;
+  }
+
+  return tree;
+}
+
+function waitForStableScrollHeight(
+  container: HTMLElement,
+  timeout = 1200,
+): Promise<void> {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    let lastHeight = -1;
+    let stableFrames = 0;
+
+    const step = (): void => {
+      const height = container.scrollHeight;
+      stableFrames = height === lastHeight ? stableFrames + 1 : 0;
+      lastHeight = height;
+
+      if (stableFrames >= 3 || performance.now() - start >= timeout) {
+        resolve();
+        return;
+      }
+
+      requestAnimationFrame(step);
+    };
+
+    requestAnimationFrame(step);
+  });
 }
 
 function flashRow(row: HTMLElement): void {
@@ -171,7 +217,10 @@ export function useLocateInContentTree(): (layerName: string) => Promise<void> {
       return;
     }
 
-    centerInTree(row);
-    flashRow(row);
+    await waitForStableScrollHeight(treeElement);
+
+    const currentRow = findRow(treeElement, item.name) ?? row;
+    centerInTree(currentRow, getScrollContainer(currentRow) ?? treeElement);
+    flashRow(currentRow);
   };
 }
