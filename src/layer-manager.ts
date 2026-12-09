@@ -14,7 +14,7 @@ import { name as pluginName } from '../package.json';
 export const layerManagerOptions = {
   name: 'layerManager',
   title: 'lux3dviewerPluginLayerManager.layerManager.title',
-  icon: '$vcsLayers',
+  icon: '$luxLayerManager',
 };
 
 export function main(app: VcsUiApp): () => void {
