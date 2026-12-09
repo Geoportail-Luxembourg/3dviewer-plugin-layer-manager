@@ -1,6 +1,7 @@
 import type { VcsPlugin, VcsUiApp, PluginConfigEditor } from '@vcmap/ui';
 import { name, version, mapVersion } from '../package.json';
 import { main } from './layer-manager';
+import LayerManagerIcon from './icons/LayerManagerIcon.vue';
 import './styles/contentTreeHighlight.scss';
 
 type PluginConfig = object;
@@ -136,6 +137,7 @@ export default function plugin(): LayerManagerPlugin {
       },
     },
     initialize(vcsUiApp: VcsUiApp): void {
+      vcsUiApp.vuetify.icons.aliases.luxLayerManager = LayerManagerIcon;
       destroyMain?.();
       destroyMain = main(vcsUiApp);
     },
